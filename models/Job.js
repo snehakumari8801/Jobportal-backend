@@ -10,6 +10,7 @@ const applicationSchema = new mongoose.Schema({
   linkedin: String,
   portfolio: String,
   coverLetter: String,
+  location:String,
   resume: String,
   status: {
     type: String,
@@ -21,6 +22,7 @@ const applicationSchema = new mongoose.Schema({
 
 const jobSchema = new mongoose.Schema({
   title: String,
+  location:String,
   description: String,
   requiredSkills: [String],
   requiredEducation: String,

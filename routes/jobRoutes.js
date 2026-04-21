@@ -11,12 +11,15 @@ const {
   getEmployerJobs,
   getNotifications,
   allJobs,
+  searchJobs
 } = require("../controllers/jobController");
 const { protectStudent, protectEmployer } = require("../middleware/authMiddleware");
 const upload = require("../utils/multer");
 
 
 router.post("/createJob", protectEmployer, upload.single("resume"), createJob);
+router.get("/search",searchJobs);
+
 router.get("/allJob", protectStudent,  allJobs);
 router.get("/employer", getAllJobs);
 router.get("/employer/mine", protectEmployer, getEmployerJobs);

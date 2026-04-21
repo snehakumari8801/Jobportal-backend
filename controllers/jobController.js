@@ -10,12 +10,13 @@ const Notification = require("../models/Notification");
 // ===============================
 const createJob = async (req, res) => {
   try {
-    const { title, description, requiredSkills, requiredEducation, github, linkedin, portfolio } = req.body;
+    const { title,location, description, requiredSkills, requiredEducation, github, linkedin, portfolio } = req.body;
     const resume = req.file || req.files;
 
 
     const job = await Job.create({
       title,
+      location:location,
       description,
       requiredSkills,
       requiredEducation,
@@ -235,6 +236,51 @@ const allJobs = async (req, res) => {
 }
 
 
+const searchJobs = async (req, res) => {
+  try {
+    console.log(req)
+    const { title, location, experience } = req.query;
+    console.log(title,location,experience);
+
+    let filter = {};
+
+    // 🔍 Title search (partial match, case-insensitive)
+    if (title) {
+      filter.title = { $regex: title, $options: "i" };
+    }
+
+    // 📍 Location search
+    if (location) {
+      filter.location = { $regex: location, $options: "i" };
+    }
+
+    // 📊 Experience filter (exact or range)
+    if (experience) {
+      filter.experience = experience;
+    }
+
+        console.log(filter)
+
+
+    const jobs = await Job.find(filter);
+
+
+    res.status(200).json({
+      success: true,
+      count: jobs.length,
+      jobs,
+    });
+
+  } catch (error) {
+    console.log(error)
+    res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
+
+
 module.exports = {
   createJob,
   getAllJobs,
@@ -244,5 +290,6 @@ module.exports = {
   getApplicants,
   updateApplicantStatus,
   getEmployerJobs,
-  allJobs
+  allJobs,
+  searchJobs
 };

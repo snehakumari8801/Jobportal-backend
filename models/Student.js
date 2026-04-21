@@ -7,6 +7,7 @@ const studentSchema = new mongoose.Schema({
   education: String,
   skills: [String],
   experience: Number,
+  location:String,
   appliedJobs: [{ type: mongoose.Schema.Types.ObjectId, ref: "Job" }],
 }, { timestamps: true });
 

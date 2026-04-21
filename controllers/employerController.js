@@ -81,10 +81,11 @@ const loginEmployer = async (req, res) => {
 // =========================
 const createJob = async (req, res) => {
   try {
-    const { title, description, requiredSkills, requiredEducation } = req.body;
+    const { title,location, description, requiredSkills, requiredEducation } = req.body;
 
     const job = await Job.create({
       title,
+      location,
       description,
       requiredSkills,
       requiredEducation,
