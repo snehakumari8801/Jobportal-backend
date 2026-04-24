@@ -92,14 +92,14 @@ const getProfile = async (req, res) => {
       const fileName = path.basename(filePath);
 
       if (filePath.includes("profileImages")) {
-        return `/uploads/profileImages/${fileName}`;
+        return `${fileName}`;
       }
 
       if (filePath.includes("resumes")) {
-        return `/uploads/resumes/${fileName}`;
+        return `${fileName}`;
       }
 
-      return `/uploads/${fileName}`;
+      return `${fileName}`;
     };
 
     res.json({
@@ -112,6 +112,8 @@ const getProfile = async (req, res) => {
     res.status(500).json({ message: "Server error", error: error.message });
   }
 };
+
+
 
 
 
