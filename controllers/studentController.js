@@ -86,26 +86,25 @@ const getProfile = async (req, res) => {
   try {
     const student = req.student;
 
-    const getFilePath = (filePath) => {
-      if (!filePath) return "";
+    // const getFilePath = (filePath) => {
+    //   if (!filePath) return "";
 
-      const fileName = path.basename(filePath);
+    //   const fileName = path.basename(filePath);
 
-      if (filePath.includes("profileImages")) {
-        return `${fileName}`;
-      }
+    //   if (filePath.includes("profileImages")) {
+    //     return `${fileName}`;
+    //   }
 
-      if (filePath.includes("resumes")) {
-        return `${fileName}`;
-      }
+    //   if (filePath.includes("resumes")) {
+    //     return `${fileName}`;
+    //   }
 
-      return `${fileName}`;
-    };
+    //   return `${fileName}`;
+    // };
 
     res.json({
-      ...student._doc,
-      profileImage: getFilePath(student.profileImage),
-      resume: getFilePath(student.resume),
+      ...student._doc
+     
     });
 
   } catch (error) {
@@ -118,13 +117,119 @@ const getProfile = async (req, res) => {
 
 
 
-const getFileUrl = (filePath) => {
-  if (!filePath) return "";
+// const getFileUrl = (filePath) => {
+//   if (!filePath) return "";
 
-  const fileName = filePath.split("\\").pop(); // Windows fix
+//   const fileName = filePath.split("\\").pop(); // Windows fix
 
-  return `/uploads/${filePath.includes("profileImages") ? "profileImages" : "resumes"}/${fileName}`;
-};
+//   return `/uploads/${filePath.includes("profileImages") ? "profileImages" : "resumes"}/${fileName}`;
+// };
+
+
+// const updateProfile = async (req, res) => {
+//   try {
+//     const student = req.student;
+
+//     const {
+//       name,
+//       education,
+//       degree,
+//       degreeStart,
+//       degreeEnd,
+//       skills,
+//       experience,
+//       projects,
+//       location,
+//       dob,
+//       github,
+//       linkedin,
+//       portfolio,
+//       company,
+//       position,
+//       coverLetter
+//     } = req.body;
+
+//     // 📁 FILES (multer)
+//     let resumePath;
+//     let profileImagePath;
+
+//     if (req.files?.resume) {
+//       resumePath = req.files.resume[0].path;
+//     }
+
+//     if (req.files?.profileImage) {
+//       profileImagePath = req.files.profileImage[0].path;
+//     }
+
+//     // 👤 BASIC INFO
+//     if (name !== undefined) student.name = name;
+//     if (education !== undefined) student.education = education;
+//     if (experience !== undefined) student.experience = experience;
+//     if (location !== undefined) student.location = location;
+//     if (dob !== undefined) student.dob = dob;
+
+//     // 🎓 DEGREE
+//     if (degree !== undefined) student.degree = degree;
+//     if (degreeStart !== undefined) student.degreeStart = degreeStart;
+//     if (degreeEnd !== undefined) student.degreeEnd = degreeEnd;
+
+//     // 💼 LINKS
+//     if (github !== undefined) student.github = github;
+//     if (linkedin !== undefined) student.linkedin = linkedin;
+//     if (portfolio !== undefined) student.portfolio = portfolio;
+
+//     // 🏢 CURRENT JOB
+//     if (company !== undefined) student.company = company;
+//     if (position !== undefined) student.position = position;
+
+//     if (coverLetter !== undefined) student.coverLetter = coverLetter;
+
+//     // 🧠 SKILLS (string → array)
+//     // ✅ FIX SKILLS (force single clean array)
+//     if (skills !== undefined) {
+//       let parsedSkills = skills;
+
+//       // if frontend sends string → convert it
+//       if (typeof parsedSkills === "string") {
+//         try {
+//           parsedSkills = JSON.parse(parsedSkills);
+//         } catch (e) {
+//           parsedSkills = parsedSkills.split(",");
+//         }
+//       }
+
+//       // ensure array + clean values
+//       student.skills = Array.isArray(parsedSkills)
+//         ? parsedSkills.map(s => s.trim()).filter(Boolean)
+//         : [];
+//     }
+
+//     // 📌 PROJECTS (string → array)
+//     if (projects !== undefined) {
+//       student.projects =
+//         typeof projects === "string"
+//           ? projects.split(",").map((p) => p.trim())
+//           : projects;
+//     }
+
+//     // 📄 FILES
+//     if (resumePath) student.resume = resumePath;
+//     if (profileImagePath) student.profileImage = profileImagePath;
+
+//     // ✅ PROFILE COMPLETION FLAG
+//     student.isComplete = true;
+
+//     const updatedStudent = await student.save();
+
+//     res.json(updatedStudent);
+//   } catch (error) {
+//     console.error(error);
+//     res.status(500).json({
+//       message: "Server error",
+//       error: error.message,
+//     });
+//   }
+// };
 
 
 const updateProfile = async (req, res) => {
@@ -150,79 +255,76 @@ const updateProfile = async (req, res) => {
       coverLetter
     } = req.body;
 
-    // 📁 FILES (multer)
     let resumePath;
     let profileImagePath;
 
+    // ✅ FIXED PATHS
     if (req.files?.resume) {
-      resumePath = req.files.resume[0].path;
+      resumePath = req.files.resume[0].path.replace(/\\/g, "/");
     }
 
     if (req.files?.profileImage) {
-      profileImagePath = req.files.profileImage[0].path;
+      profileImagePath = req.files.profileImage[0].path.replace(/\\/g, "/");
     }
 
-    // 👤 BASIC INFO
+    // BASIC INFO
     if (name !== undefined) student.name = name;
     if (education !== undefined) student.education = education;
     if (experience !== undefined) student.experience = experience;
     if (location !== undefined) student.location = location;
     if (dob !== undefined) student.dob = dob;
 
-    // 🎓 DEGREE
+    // DEGREE
     if (degree !== undefined) student.degree = degree;
     if (degreeStart !== undefined) student.degreeStart = degreeStart;
     if (degreeEnd !== undefined) student.degreeEnd = degreeEnd;
 
-    // 💼 LINKS
+    // LINKS
     if (github !== undefined) student.github = github;
     if (linkedin !== undefined) student.linkedin = linkedin;
     if (portfolio !== undefined) student.portfolio = portfolio;
 
-    // 🏢 CURRENT JOB
+    // JOB
     if (company !== undefined) student.company = company;
     if (position !== undefined) student.position = position;
 
     if (coverLetter !== undefined) student.coverLetter = coverLetter;
 
-    // 🧠 SKILLS (string → array)
-    // ✅ FIX SKILLS (force single clean array)
+    // SKILLS
     if (skills !== undefined) {
       let parsedSkills = skills;
 
-      // if frontend sends string → convert it
       if (typeof parsedSkills === "string") {
         try {
           parsedSkills = JSON.parse(parsedSkills);
-        } catch (e) {
+        } catch {
           parsedSkills = parsedSkills.split(",");
         }
       }
 
-      // ensure array + clean values
       student.skills = Array.isArray(parsedSkills)
         ? parsedSkills.map(s => s.trim()).filter(Boolean)
         : [];
     }
 
-    // 📌 PROJECTS (string → array)
+    // PROJECTS
     if (projects !== undefined) {
       student.projects =
         typeof projects === "string"
-          ? projects.split(",").map((p) => p.trim())
+          ? projects.split(",").map(p => p.trim())
           : projects;
     }
 
-    // 📄 FILES
+    // FILE SAVE
     if (resumePath) student.resume = resumePath;
     if (profileImagePath) student.profileImage = profileImagePath;
 
-    // ✅ PROFILE COMPLETION FLAG
     student.isComplete = true;
 
     const updatedStudent = await student.save();
 
     res.json(updatedStudent);
+
   } catch (error) {
     console.error(error);
     res.status(500).json({
@@ -231,7 +333,6 @@ const updateProfile = async (req, res) => {
     });
   }
 };
-
 
 // Suggested jobs based on skills & education
 const suggestedJobs = async (req, res) => {
