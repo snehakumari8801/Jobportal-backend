@@ -1,40 +1,36 @@
 
+const path = require("path");
+const fs = require("fs");
 const multer = require("multer");
 
 const storage = multer.diskStorage({
-    destination: function (req, file, cb) {
-        cb(null, "uploads/")
-    },
-    filename: function (req, file, cb) {
-        cb(null, Date.now() + '-' + file.originalname);
+  destination: (req, file, cb) => {
+    let folder;
+
+    if (file.fieldname === "resume") {
+      folder = path.join("uploads", "resumes");
+    } else {
+      folder = path.join("uploads", "profileImages");
     }
 
+    if (!fs.existsSync(folder)) {
+      fs.mkdirSync(folder, { recursive: true });
+    }
+
+    cb(null, folder);
+  },
+
+  filename: (req, file, cb) => {
+    const name = Date.now() + "-" + file.originalname.replace(/\s/g, "");
+    cb(null, name);
+  }
 });
 
-
-const fileFilter = (req, file, cb) => {
-    const allowedFilter = [
-        "application/pdf",
-        "application/msword",
-        "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-
-    ]
-
-    if (allowedFilter.includes(file.mimetype)) {
-        cb(null, true)
-    } else {
-        cb(new Error("Only PDF and DOC files are allowed"), false);
-    }
-}
-
-
 const upload = multer({
-    storage,
-    fileFilter,
-    limits: {
-        fileSize: 5 * 1024 * 1024 // 5MB
-    }
+  storage,
+  limits: {
+    fileSize: 5 * 1024 * 1024
+  }
 });
 
 module.exports = upload;
-

@@ -1,5 +1,5 @@
 
-
+require("dotenv").config(); // ✅ MUST be first, before any other imports
 const express = require("express");
 const cors = require("cors");
 const http = require("http");

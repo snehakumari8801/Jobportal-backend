@@ -5,7 +5,8 @@ const employerSchema = new mongoose.Schema({
   email: { type: String, required: true, unique: true },
   passwordHash: { type: String, required: true },
   postedJobs: [{ type: mongoose.Schema.Types.ObjectId, ref: "Job" }],
-  location:String
+  location:String,
+  
 }, { timestamps: true });
 
 module.exports = mongoose.model("Employer", employerSchema);

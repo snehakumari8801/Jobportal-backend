@@ -3,6 +3,7 @@ const Job = require("../models/Job");
 const Student = require("../models/Student");
 const Employer = require("../models/Employer");
 const Notification = require("../models/Notification");
+const Saved = require("../models/Saved");
 
 
 // ===============================
@@ -10,13 +11,14 @@ const Notification = require("../models/Notification");
 // ===============================
 const createJob = async (req, res) => {
   try {
-    const { title,location, description, requiredSkills, requiredEducation, github, linkedin, portfolio } = req.body;
+    const { title, location, description, requiredSkills, requiredEducation, github, linkedin, portfolio, jobType, workMode,
+      salary } = req.body;
     const resume = req.file || req.files;
 
 
     const job = await Job.create({
       title,
-      location:location,
+      location: location,
       description,
       requiredSkills,
       requiredEducation,
@@ -25,6 +27,9 @@ const createJob = async (req, res) => {
       github,
       linkedin,
       portfolio,
+      jobType,
+      workMode,
+      salary
     });
 
 
@@ -240,7 +245,7 @@ const searchJobs = async (req, res) => {
   try {
     console.log(req)
     const { title, location, experience } = req.query;
-    console.log(title,location,experience);
+    console.log(title, location, experience);
 
     let filter = {};
 
@@ -259,7 +264,7 @@ const searchJobs = async (req, res) => {
       filter.experience = experience;
     }
 
-        console.log(filter)
+    console.log(filter)
 
 
     const jobs = await Job.find(filter);
@@ -281,6 +286,256 @@ const searchJobs = async (req, res) => {
 };
 
 
+// const savedJobs = async (req, res) => {
+//   try {
+//     const { jobId } = req.params;
+//     const studentId = req.student.id;
+
+
+//     const saved = await Saved.create({
+//       studentId,
+//       jobId
+//     });
+
+//     res.status(201).json({
+//       message: "Job saved",
+//       data: saved
+//     });
+
+//   } catch (error) {
+//     console.log(error)
+//     // Duplicate key error (already saved)
+
+
+//     res.status(500).json({
+//       message: "Server error"
+//     });
+//   }
+// };
+
+
+
+const savedJobs = async (req, res) => {
+  try {
+    const { jobId } = req.params;
+    const studentId = req.student.id;
+
+    // 🔍 check if already saved
+    const existing = await Saved.findOne({ studentId, jobId });
+
+    // 👉 UNSAVE
+    if (existing) {
+      await Saved.deleteOne({ _id: existing._id });
+
+      return res.status(200).json({
+        message: "Job unsaved",
+        saved: false
+      });
+    }
+
+    // 👉 SAVE
+    await Saved.create({ studentId, jobId });
+
+    return res.status(201).json({
+      message: "Job saved",
+      saved: true
+    });
+
+  } catch (error) {
+    console.log(error);
+    res.status(500).json({ message: "Server error" });
+  }
+};
+
+const unsaveJobs = async (req, res) => {
+  const user = await User.findById(req.student.id);
+
+  user.savedJobs = user.savedJobs.filter(
+    (jobId) => jobId.toString() !== req.params.jobId
+  );
+
+  await user.save();
+
+  res.json({ message: "Job removed" });
+};
+
+const getSavedJobs = async (req, res) => {
+  console.log("call", req.student.id)
+  const savedJobs = await Saved.find({ studentId: req.student.id }).populate("jobId");
+
+  // console.log(savedJobs)
+  res.status(200).json({
+    success: true,
+    savedJobs
+  });
+};
+
+
+const matchApplication = async (req, res) => {
+  try {
+    const jobId = req.params.jobId;
+
+    const job = await Job.findById(jobId);
+
+    if (!job) {
+      return res.status(404).json({ message: "Job not found" });
+    }
+
+    const requiredSkills = job.requiredSkills || [];
+    const requiredEducation = job.requiredEducation;
+    const requiredLocation = job.location;
+
+    // 🔥 normalize required skills
+    const normalizedRequiredSkills = requiredSkills.map(skill =>
+      skill.toLowerCase().replace(/[^a-z0-9]/g, "")
+    );
+
+    const normalizedEducation = requiredEducation
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, "");
+
+    const students = await Student.aggregate([
+      {
+        $addFields: {
+          // =========================
+          // 🎯 NORMALIZED SKILLS
+          // =========================
+          normalizedSkills: {
+            $map: {
+              input: "$skills",
+              as: "s",
+              in: {
+                $toLower: {
+                  $replaceAll: {
+                    input: "$$s",
+                    find: " ",
+                    replacement: ""
+                  }
+                }
+              }
+            }
+          },
+
+          // =========================
+          // 🎯 MATCHED SKILLS
+          // =========================
+          matchedSkills: {
+            $setIntersection: [
+              {
+                $map: {
+                  input: "$skills",
+                  as: "s",
+                  in: {
+                    $toLower: {
+                      $replaceAll: {
+                        input: "$$s",
+                        find: " ",
+                        replacement: ""
+                      }
+                    }
+                  }
+                }
+              },
+              normalizedRequiredSkills
+            ]
+          },
+
+          matchedSkillsCount: {
+            $size: {
+              $setIntersection: [
+                {
+                  $map: {
+                    input: "$skills",
+                    as: "s",
+                    in: {
+                      $toLower: {
+                        $replaceAll: {
+                          input: "$$s",
+                          find: " ",
+                          replacement: ""
+                        }
+                      }
+                    }
+                  }
+                },
+                normalizedRequiredSkills
+              ]
+            }
+          },
+
+          // =========================
+          // 🎯 EDUCATION MATCH (NORMALIZED)
+          // =========================
+          educationMatch: {
+            $cond: [
+              {
+                $eq: [
+                  {
+                    $toLower: {
+                      $replaceAll: {
+                        input: "$education",
+                        find: " ",
+                        replacement: ""
+                      }
+                    }
+                  },
+                  normalizedEducation
+                ]
+              },
+              1,
+              0
+            ]
+          },
+
+          // =========================
+          // LOCATION (unchanged)
+          // =========================
+          locationMatch: {
+            $cond: [
+              { $eq: ["$location", requiredLocation] },
+              1,
+              0
+            ]
+          }
+        }
+      },
+
+      // ❌ remove irrelevant candidates
+      {
+        $match: {
+          matchedSkillsCount: { $gte: 1 }
+        }
+      },
+
+      // 🎯 SCORE SYSTEM
+      {
+        $addFields: {
+          score: {
+            $add: [
+              { $multiply: ["$matchedSkillsCount", 15] },
+              { $multiply: ["$educationMatch", 5] },
+              { $multiply: ["$locationMatch", 3] }
+            ]
+          }
+        }
+      },
+
+      {
+        $sort: { score: -1 }
+      },
+      {
+        $limit: 5
+      }
+    ]);
+
+    res.json(students);
+
+  } catch (error) {
+    console.log(error);
+    res.status(500).json({ error: "Server error" });
+  }
+};
+
 module.exports = {
   createJob,
   getAllJobs,
@@ -291,5 +546,9 @@ module.exports = {
   updateApplicantStatus,
   getEmployerJobs,
   allJobs,
-  searchJobs
+  searchJobs,
+  savedJobs,
+  unsaveJobs,
+  getSavedJobs,
+  matchApplication
 };

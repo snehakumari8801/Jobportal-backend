@@ -16,8 +16,11 @@ const upload = require("../utils/multer");
 router.post("/register", registerStudent);
 router.post("/login", loginStudent);
 router.get("/profile", protectStudent, getProfile);
-router.put("/profile", protectStudent, updateProfile);
-router.get("/jobs",protectStudent, suggestedJobs);
+router.put("/profile", protectStudent, upload.fields([
+  { name: "resume", maxCount: 1 },
+  { name: "profileImage", maxCount: 1 }
+]), updateProfile);
+router.get("/jobs", protectStudent, suggestedJobs);
 router.post("/apply/:jobId", protectStudent, upload.single("resume"), applyJob);
 router.get("/notifications", protectStudent, getNotifications);
 router.patch("/notifications", protectStudent, markNotificationSeen);

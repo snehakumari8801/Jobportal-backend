@@ -70,6 +70,7 @@ const loginStudent = async (req, res) => {
       _id: student._id,
       name: student.name,
       email: student.email,
+      isComplete: student.isComplete,
       token: generateToken(student._id),
     });
   } catch (error) {
@@ -77,33 +78,158 @@ const loginStudent = async (req, res) => {
   }
 };
 
-// Get student profile
+
+
+
+const path = require("path");
 const getProfile = async (req, res) => {
   try {
-    res.json(req.student);
+    const student = req.student;
+
+    const getFilePath = (filePath) => {
+      if (!filePath) return "";
+
+      const fileName = path.basename(filePath);
+
+      if (filePath.includes("profileImages")) {
+        return `/uploads/profileImages/${fileName}`;
+      }
+
+      if (filePath.includes("resumes")) {
+        return `/uploads/resumes/${fileName}`;
+      }
+
+      return `/uploads/${fileName}`;
+    };
+
+    res.json({
+      ...student._doc,
+      profileImage: getFilePath(student.profileImage),
+      resume: getFilePath(student.resume),
+    });
+
   } catch (error) {
     res.status(500).json({ message: "Server error", error: error.message });
   }
 };
 
-// Update student profile
+
+
+
+const getFileUrl = (filePath) => {
+  if (!filePath) return "";
+
+  const fileName = filePath.split("\\").pop(); // Windows fix
+
+  return `/uploads/${filePath.includes("profileImages") ? "profileImages" : "resumes"}/${fileName}`;
+};
+
+
 const updateProfile = async (req, res) => {
   try {
     const student = req.student;
-    const { name, education, skills, experience } = req.body;
 
-    // Fix 3: use explicit undefined checks instead of || so users can clear fields
+    const {
+      name,
+      education,
+      degree,
+      degreeStart,
+      degreeEnd,
+      skills,
+      experience,
+      projects,
+      location,
+      dob,
+      github,
+      linkedin,
+      portfolio,
+      company,
+      position,
+      coverLetter
+    } = req.body;
+
+    // 📁 FILES (multer)
+    let resumePath;
+    let profileImagePath;
+
+    if (req.files?.resume) {
+      resumePath = req.files.resume[0].path;
+    }
+
+    if (req.files?.profileImage) {
+      profileImagePath = req.files.profileImage[0].path;
+    }
+
+    // 👤 BASIC INFO
     if (name !== undefined) student.name = name;
     if (education !== undefined) student.education = education;
-    if (skills !== undefined) student.skills = skills;
     if (experience !== undefined) student.experience = experience;
+    if (location !== undefined) student.location = location;
+    if (dob !== undefined) student.dob = dob;
+
+    // 🎓 DEGREE
+    if (degree !== undefined) student.degree = degree;
+    if (degreeStart !== undefined) student.degreeStart = degreeStart;
+    if (degreeEnd !== undefined) student.degreeEnd = degreeEnd;
+
+    // 💼 LINKS
+    if (github !== undefined) student.github = github;
+    if (linkedin !== undefined) student.linkedin = linkedin;
+    if (portfolio !== undefined) student.portfolio = portfolio;
+
+    // 🏢 CURRENT JOB
+    if (company !== undefined) student.company = company;
+    if (position !== undefined) student.position = position;
+
+    if (coverLetter !== undefined) student.coverLetter = coverLetter;
+
+    // 🧠 SKILLS (string → array)
+    // ✅ FIX SKILLS (force single clean array)
+    if (skills !== undefined) {
+      let parsedSkills = skills;
+
+      // if frontend sends string → convert it
+      if (typeof parsedSkills === "string") {
+        try {
+          parsedSkills = JSON.parse(parsedSkills);
+        } catch (e) {
+          parsedSkills = parsedSkills.split(",");
+        }
+      }
+
+      // ensure array + clean values
+      student.skills = Array.isArray(parsedSkills)
+        ? parsedSkills.map(s => s.trim()).filter(Boolean)
+        : [];
+    }
+
+    // 📌 PROJECTS (string → array)
+    if (projects !== undefined) {
+      student.projects =
+        typeof projects === "string"
+          ? projects.split(",").map((p) => p.trim())
+          : projects;
+    }
+
+    // 📄 FILES
+    if (resumePath) student.resume = resumePath;
+    if (profileImagePath) student.profileImage = profileImagePath;
+
+    // ✅ PROFILE COMPLETION FLAG
+    student.isComplete = true;
 
     const updatedStudent = await student.save();
+
     res.json(updatedStudent);
   } catch (error) {
-    res.status(500).json({ message: "Server error", error: error.message });
+    console.error(error);
+    res.status(500).json({
+      message: "Server error",
+      error: error.message,
+    });
   }
 };
+
 
 // Suggested jobs based on skills & education
 const suggestedJobs = async (req, res) => {
